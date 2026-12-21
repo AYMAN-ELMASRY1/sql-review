@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مراجعة SQL العملي</title>
+<meta name="claude:search" content="مراجعة SQL Server العملي بالعربي: صفحة شرح لكل أمر وصفحة للأوامر بترتيب محاضرات DDL وDML وJoins، مع بحث ووضع اختبار وتتبع الحفظ.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=JetBrains+Mono&display=swap');
+:root{color-scheme:light;--bg:#f3f5fb;--card:#fff;--ink:#121a33;--mute:#56617f;--line:#dde2f0;--code:#0f1730;--c:#c56a00}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1020;--card:#141c33;--ink:#eef1fb;--mute:#a5b0cd;--line:#29345a;--code:#070b17}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1020;--card:#141c33;--ink:#eef1fb;--mute:#a5b0cd;--line:#29345a;--code:#070b17}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Cairo,Tahoma,sans-serif}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1060px;margin:auto}
+button,input,a.tab{font:inherit;font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 14px;text-decoration:none;cursor:pointer}
+[aria-pressed=true],a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input{flex:1;min-width:150px;cursor:text}
+progress{width:100%;height:6px;accent-color:#12a36b}
+.wrap{max-width:1060px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:220px minmax(0,1fr)}
+aside{position:sticky;top:150px;align-self:start;max-height:calc(100vh - 170px);overflow:auto;font-size:.88rem}
+aside a{display:block;color:var(--mute);text-decoration:none;padding:2px 10px;border-inline-start:3px solid var(--c)}
+@media(max-width:760px){.wrap{display:block}aside{display:none}}
+.s0{--c:#c56a00}.s1{--c:#0a8f84}.s2{--c:#7650d8}
+h1{font-size:clamp(1.5rem,5vw,2.1rem);margin:0 0 8px;font-weight:800}
+h2{margin:28px 0 12px;padding:10px 18px;border-radius:14px;background:var(--c);color:#fff;font-size:1.25rem}
+h3{margin:0;font-size:1.1rem;direction:ltr;text-align:right}
+article{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:16px;margin-bottom:14px}
+article.done{outline:2px solid #12a36b}
+small{color:var(--mute)}
+p{margin:6px 0}
+.warn{background:color-mix(in srgb,#ffb020 18%,transparent);border-radius:8px;padding:6px 12px}
+pre{direction:ltr;text-align:left;background:var(--code);color:#e6ecff;border-radius:10px;padding:14px;overflow-x:auto;font:13.5px/1.7 'JetBrains Mono',Consolas,monospace}
+pre b{color:#6fc3ff;font-weight:400}pre i{color:#8b99bd;font-style:normal}pre em{color:#ffcb6b;font-style:normal}
+.compact article{padding:8px 14px}.compact pre{margin:6px 0}
+.quiz pre{filter:blur(7px);cursor:pointer;user-select:none}
+.quiz pre.show{filter:none;user-select:text}
+svg{display:block;margin:8px auto;direction:ltr}
+</style>
+</head>
+<body>
+<nav>
+<div class="row">
+<a class="tab" href="#explain">📖 الشرح</a>
+<a class="tab" href="#lecture">🧾 الأوامر بترتيب المحاضرة</a>
+<input id="q" type="search" placeholder="ابحث: JOIN، DELETE، حذف…" aria-label="بحث">
+<button id="quiz" aria-pressed="false">اختبرني</button>
+</div>
+<div class="row"><progress id="bar" value="0"></progress><small id="count"></small></div>
+</nav>
+<div class="wrap"><aside id="toc"></aside><main><h1 id="head"></h1><div id="list"></div></main></div>
+<script type="text/plain" id="data">
+## DDL: بناء الجداول (محاضرة 3)
+@CREATE DATABASE|10|أول خطوة: تعمل قاعدة بيانات فاضية، وبعدين USE عشان كل اللي بعده يتنفذ جواها.
+CREATE DATABASE testDB;
+GO
+USE testDB;
+@DROP DATABASE|11|بيمسح القاعدة كلها بجداولها وبياناتها، ومفيش تراجع.
+!لازم تخرج منها الأول بـ USE master.
+USE master;
+DROP DATABASE testDB;
+@CREATE TABLE|12-13|تكتب اسم الجدول، وبين القوسين كل عمود: اسمه ثم نوعه، وبينهم فاصلة. int للأرقام الصحيحة، و nvarchar(n) للنص اللي ممكن يبقى عربي.
+CREATE TABLE Persons (
+  PersonID int,
+  LastName nvarchar(255),
+  City nvarchar(255)
+);
+@SELECT INTO|14|بتعمل جدول جديد وتنسخ فيه بيانات من جدول موجود. مفيد كـ backup.
+!مش بتنقل الـ PRIMARY KEY ولا باقي القيود.
+SELECT firstname, lastname
+INTO testTable
+FROM employee;
+@DROP TABLE|15|بيمسح الجدول نفسه: الهيكل والبيانات.
+DROP TABLE testemployee;
+@TRUNCATE TABLE|16|بيفضّي كل الصفوف ويسيب الجدول. من غير WHERE، وبيرجع عدّاد IDENTITY من الأول.
+!مينفعش على جدول فيه FOREIGN KEY من جدول تاني بيشاور عليه.
+TRUNCATE TABLE employee;
+@ALTER TABLE: ADD / DROP / ALTER COLUMN|17-20|لتعديل جدول موجود: ADD تضيف عمود (من غير كلمة COLUMN)، DROP COLUMN تحذفه، ALTER COLUMN تغيّر نوعه.
+ALTER TABLE employee ADD address nvarchar(255);
+ALTER TABLE employee ALTER COLUMN address nvarchar(500);
+ALTER TABLE employee DROP COLUMN address;
+@NOT NULL|24-26|العمود لازم يتملى. NULL معناها مفيش قيمة، مش صفر ولا مسافة.
+CREATE TABLE Persons (
+  ID int NOT NULL,
+  Age int
+);
+ALTER TABLE Persons ALTER COLUMN Age int NOT NULL;
+@UNIQUE|27-28|يمنع تكرار القيمة. ينفع أكتر من UNIQUE في الجدول، لكن PRIMARY KEY واحد بس.
+!في SQL Server بيسمح بـ NULL واحدة بس.
+CREATE TABLE Persons (
+  ID int NOT NULL UNIQUE,
+  Email varchar(255) UNIQUE
+);
+@PRIMARY KEY|29-33|بيميّز كل صف: مش بيتكرر ومش NULL. ممكن يبقى من أكتر من عمود، وساعتها تسمّيه بـ CONSTRAINT.
+CREATE TABLE Persons (
+  ID int NOT NULL,
+  LastName varchar(255) NOT NULL,
+  CONSTRAINT PK_Person PRIMARY KEY (ID, LastName)
+);
+-- حذف المفتاح
+ALTER TABLE Persons DROP CONSTRAINT PK_Person;
+-- إضافة مفتاح بعد الإنشاء
+ALTER TABLE Persons ADD PRIMARY KEY (ID);
+@FOREIGN KEY|34-38|عمود في جدول بيشاور على PRIMARY KEY في جدول تاني، فمينفعش تعمل Order لشخص مش موجود. اعمل الجدول الأب الأول.
+CREATE TABLE Orders (
+  OrderID int NOT NULL PRIMARY KEY,
+  PersonID int,
+  CONSTRAINT FK_PersonOrder FOREIGN KEY (PersonID)
+    REFERENCES Persons(PersonID)
+);
+-- أو بعد الإنشاء
+ALTER TABLE Orders
+ADD FOREIGN KEY (PersonID) REFERENCES Persons(PersonID);
+@CHECK|39-44|شرط لازم أي قيمة تحققه، وإلا الإدخال يترفض. سمّيه عشان تعرف تحذفه.
+CREATE TABLE Persons (
+  Age int,
+  CONSTRAINT CHK_Age CHECK (Age >= 18)
+);
+ALTER TABLE Persons DROP CONSTRAINT CHK_Age;
+ALTER TABLE Persons ADD CHECK (Age >= 18);
+@DEFAULT|45-48|قيمة بتتحط لوحدها لو مكتبتش قيمة للعمود.
+!السلايد 48 بيكتب DROP DEFAULT ودي مش SQL Server. احذفه باسم القيد.
+CREATE TABLE Persons (
+  City varchar(255) DEFAULT 'Sandnes'
+);
+-- على جدول موجود من غير default
+ALTER TABLE Persons
+ADD CONSTRAINT df_City DEFAULT 'Sandnes' FOR City;
+ALTER TABLE Persons DROP CONSTRAINT df_City;
+@IDENTITY|49-51|ترقيم تلقائي: IDENTITY(البداية, الزيادة). متكتبش قيمته في INSERT.
+CREATE TABLE Persons (
+  Personid int IDENTITY(1,1) PRIMARY KEY,
+  LastName varchar(255)
+);
+## DML و DQL: البيانات (محاضرة 5 و6)
+@SELECT و DISTINCT|4-5|SELECT بتعرض البيانات. * يعني كل الأعمدة، و DISTINCT بتشيل التكرار.
+SELECT * FROM Customers;
+SELECT CustomerName, City FROM Customers;
+SELECT DISTINCT Country FROM Customers;
+@WHERE مع AND / OR / NOT|6-10|WHERE بتختار الصفوف. العلامات: = و > و < و >= و <= و <> (لا يساوي). AND الشرطين لازم، OR واحد يكفي، NOT عكس الشرط.
+SELECT * FROM Customers
+WHERE Country='Germany' AND City='Berlin';
+SELECT * FROM Customers WHERE NOT Country='Germany';
+@ORDER BY|11-15|ترتيب النتيجة. الافتراضي ASC تصاعدي. مع عمودين: يرتب بالأول ولو اتساووا بالتاني.
+SELECT * FROM Customers
+ORDER BY Country ASC, CustomerName DESC;
+@INSERT INTO|16-18|إضافة صف. لو محددتش الأعمدة لازم تكتب كل القيم بنفس ترتيب الجدول.
+INSERT INTO Customers (CustomerName, City, Country)
+VALUES ('Cardinal', 'Stavanger', 'Norway');
+@IS NULL / IS NOT NULL|19-21|للبحث عن القيم الفاضية. علامة = مش بتشتغل مع NULL.
+!السلايد 20 مكتوب فيه IS NOT NULL تحت عنوان IS NULL.
+SELECT * FROM Customers WHERE Address IS NULL;
+SELECT * FROM Customers WHERE Address IS NOT NULL;
+@UPDATE|22-24|تعديل قيم موجودة: SET للجديد و WHERE لتحديد الصف.
+!من غير WHERE هتعدّل كل الصفوف.
+UPDATE Customers
+SET ContactName='Alfred Schmidt', City='Frankfurt'
+WHERE CustomerID = 1;
+@DELETE|25-26|حذف صفوف، والجدول بيفضل موجود.
+!من غير WHERE هيمسح الكل.
+DELETE FROM Customers
+WHERE CustomerName='Alfreds Futterkiste';
+DELETE FROM Customers;
+@TOP|28-33|أول عدد أو نسبة من الصفوف. LIMIT بتاعة MySQL و ROWNUM بتاعة Oracle.
+!السلايد 29 ناسي * بعد TOP 3.
+SELECT TOP 3 * FROM Customers WHERE Country='Germany';
+SELECT TOP 50 PERCENT * FROM Customers;
+@MIN و MAX|34-35|أصغر وأكبر قيمة في عمود. AS بتسمّي عمود النتيجة.
+SELECT MIN(Price) AS SmallestPrice FROM Products;
+SELECT MAX(Price) AS LargestPrice FROM Products;
+@COUNT و AVG و SUM|36-37|العدد والمتوسط والمجموع. COUNT(*) بيعد كل الصفوف، و COUNT(عمود) بيتجاهل NULL.
+SELECT COUNT(*), AVG(Price), SUM(Price)
+FROM Products;
+@LIKE|38-44|بحث بنمط: % أي عدد حروف (حتى صفر)، و _ حرف واحد بالظبط.
+SELECT * FROM Customers WHERE CustomerName LIKE 'a%';   -- يبدأ بـ a
+-- '%a' ينتهي بـ a
+-- '%or%' فيه or
+-- '_r%' الحرف التاني r
+-- 'a__%' يبدأ بـ a وطوله 3 أو أكتر
+-- 'a%o' يبدأ a وينتهي o
+SELECT * FROM Customers WHERE CustomerName NOT LIKE 'a%';
+@IN|45-47|اختصار لكذا OR. ممكن القائمة تيجي من استعلام تاني.
+SELECT * FROM Customers
+WHERE Country IN ('Germany','France','UK');
+SELECT * FROM Customers
+WHERE Country NOT IN (SELECT Country FROM Suppliers);
+@BETWEEN|48-52|مدى يشمل الطرفين. ينفع أرقام ونصوص وتواريخ.
+!صيغة #01/07/1996# بتاعة Access. في SQL Server اكتب '1996-07-01'.
+SELECT * FROM Products
+WHERE Price BETWEEN 10 AND 20
+  AND CategoryID NOT IN (1,2,3);
+SELECT * FROM Orders
+WHERE OrderDate BETWEEN '1996-07-01' AND '1996-07-31';
+@Aliases (AS)|53-57|اسم مؤقت لعمود أو جدول. لو الاسم فيه مسافة حطه بين [ ]. والنصوص بين ' ' مش " ".
+SELECT ContactName AS [Contact Person] FROM Customers;
+SELECT o.OrderID, c.CustomerName
+FROM Customers AS c, Orders AS o
+WHERE c.CustomerName='Around the Horn'
+  AND c.CustomerID=o.CustomerID;
+@GROUP BY|58-60|يجمّع الصفوف المتشابهة في صف واحد ويحسب لكل مجموعة.
+!أي عمود في SELECT من غير دالة لازم يبقى في GROUP BY (مثال City في السلايد 60 هيطلع error).
+SELECT COUNT(CustomerID), Country
+FROM Customers
+GROUP BY Country
+ORDER BY COUNT(CustomerID) DESC;
+@HAVING|61-63|شرط على المجموعات. WHERE قبل التجميع ومينفعش فيها COUNT، و HAVING بعده.
+SELECT COUNT(CustomerID), Country
+FROM Customers
+GROUP BY Country
+HAVING COUNT(CustomerID) > 5
+ORDER BY COUNT(CustomerID) DESC;
+## Joins و UNION (محاضرة 6)
+@INNER JOIN|2-9|يجيب الصفوف اللي ليها مقابل في الجدولين بس. ON فيها العمود المشترك.
+SELECT Orders.OrderID, Customers.CustomerName
+FROM Orders
+INNER JOIN Customers
+  ON Orders.CustomerID = Customers.CustomerID;
+-- نفس الفكرة بـ WHERE
+SELECT C.CustomerName, O.OrderID
+FROM Customers C, Orders O
+WHERE C.CustomerID = O.CustomerID;
+@JOIN لتلات جداول|10|تضيف INNER JOIN ورا التانية، وكل واحدة ليها ON.
+SELECT O.OrderID, C.CustomerName, S.ShipperName
+FROM Orders O
+INNER JOIN Customers C ON O.CustomerID = C.CustomerID
+INNER JOIN Shippers S ON O.ShipperID = S.ShipperID;
+@LEFT JOIN|11-14|كل صفوف الجدول الشمال (اللي بعد FROM)، واللي ملوش مقابل ياخد NULL.
+SELECT C.CustomerName, O.OrderID
+FROM Customers C
+LEFT JOIN Orders O ON C.CustomerID = O.CustomerID
+ORDER BY C.CustomerName;
+@RIGHT JOIN|13-16|عكس LEFT: كل صفوف الجدول اللي بعد JOIN.
+SELECT O.OrderID, E.LastName
+FROM Orders O
+RIGHT JOIN Employees E ON O.EmployeeID = E.EmployeeID
+ORDER BY O.OrderID;
+@FULL OUTER JOIN|17-20|كل الصفوف من الجدولين، سواء ليها مقابل أو لأ.
+SELECT C.CustomerName, O.OrderID
+FROM Customers C
+FULL OUTER JOIN Orders O ON C.CustomerID = O.CustomerID;
+@LEFT EXCLUSIVE JOIN|21|اللي في الشمال وملوش مقابل في اليمين. مفيش keyword، هي LEFT JOIN مع IS NULL.
+SELECT * FROM TableA a
+LEFT JOIN TableB b ON a.ID = b.ID
+WHERE b.ID IS NULL;
+@RIGHT EXCLUSIVE JOIN|22|اللي في اليمين وملوش مقابل في الشمال.
+SELECT * FROM TableA a
+RIGHT JOIN TableB b ON a.ID = b.ID
+WHERE a.ID IS NULL;
+@SELF JOIN|23|الجدول يتربط بنفسه باسمين مختلفين، زي الموظف ومديره.
+SELECT a1.Employee, a2.Employee AS Manager
+FROM TableA AS a1
+LEFT JOIN TableA AS a2 ON a1.Manager_ID = a2.ID;
+@UNION و UNION ALL|24-27|يحط نتيجة SELECT تحت التانية. UNION يشيل التكرار و UNION ALL يسيبه. نفس عدد الأعمدة وترتيبها وأنواع متقاربة، و ORDER BY مرة في الآخر.
+SELECT City FROM Customers
+UNION
+SELECT City FROM Suppliers
+ORDER BY City;
+</script>
+<script>
+const $=i=>document.getElementById(i),S=[];let cur;
+$('data').textContent.trim().split('\n').forEach(l=>{
+  if(l.startsWith('## '))S.push({n:l.slice(3),a:[]});
+  else if(l[0]==='@'){const[t,p,d]=l.slice(1).split('|');S.at(-1).a.push(cur={t,p,d,c:[],w:''})}
+  else if(l[0]==='!')cur.w=l.slice(1);else cur.c.push(l);
+});
+let done=[],quiz=false;try{done=JSON.parse(localStorage.getItem('sql2'))||[]}catch(e){}
+const total=S.reduce((n,s)=>n+s.a.length,0);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const paint=s=>esc(s).replace(/(--.*)|('[^'\n]*')|\b(SELECT|FROM|WHERE|CREATE|TABLE|DATABASE|ALTER|ADD|DROP|TRUNCATE|DELETE|INSERT|INTO|VALUES|UPDATE|SET|USE|GO|JOIN|INNER|LEFT|RIGHT|FULL|OUTER|ON|AS|AND|OR|NOT|NULL|IS|IN|LIKE|BETWEEN|GROUP|ORDER|BY|HAVING|DESC|ASC|TOP|PERCENT|DISTINCT|UNION|PRIMARY|FOREIGN|KEY|REFERENCES|CONSTRAINT|CHECK|DEFAULT|UNIQUE|IDENTITY|COLUMN|FOR|COUNT|SUM|AVG|MIN|MAX)\b/g,(m,c,q)=>`<${c?'i':q?'em':'b'}>${m}</${c?'i':q?'em':'b'}>`);
+function venn(t){
+  const m={'INNER JOIN':[0,1,0],'LEFT JOIN':[1,1,0],'RIGHT JOIN':[0,1,1],'FULL OUTER JOIN':[1,1,1],'LEFT EXCLUSIVE JOIN':[1,0,0],'RIGHT EXCLUSIVE JOIN':[0,0,1]}[t];
+  if(!m)return'';
+  const f=v=>v?'var(--c)':'var(--card)',lens='M80 11a35 35 0 0 1 0 58a35 35 0 0 1 0-58';
+  return `<svg width="160" height="80" role="img" aria-label="${t}" stroke="var(--ink)"><circle cx="60" cy="40" r="35" fill="${f(m[0])}"/><circle cx="100" cy="40" r="35" fill="${f(m[2])}"/><path d="${lens}" fill="${f(m[1])}"/></svg>`;
+}
+function progress(){$('bar').max=total;$('bar').value=done.length;$('count').textContent=`حفظت ${done.length} من ${total}`}
+function render(){
+  const lec=location.hash==='#lecture',q=$('q').value.toLowerCase();
+  document.querySelectorAll('a.tab').forEach(a=>a.classList.toggle('on',a.hash===(lec?'#lecture':'#explain')));
+  $('head').textContent=lec?'كل الأوامر بترتيب المحاضرات':'اشرحلي كل أمر';
+  $('list').className=(lec?'compact ':'')+(quiz?'quiz':'');
+  $('list').innerHTML='';$('toc').innerHTML='';
+  S.forEach((s,i)=>{
+    const a=s.a.filter(x=>(x.t+x.d+x.c.join(' ')).toLowerCase().includes(q));
+    if(!a.length)return;
+    $('list').insertAdjacentHTML('beforeend',`<h2 class="s${i}">${s.n}</h2>`);
+    a.forEach(x=>{
+      const id='c-'+i+'-'+s.a.indexOf(x),el=document.createElement('article'),code=x.c.join('\n');
+      el.id=id;el.className='s'+i+(done.includes(x.t)?' done':'');
+      el.innerHTML=`<h3>${x.t}</h3><small>سلايد ${x.p}</small>${lec?'':`<p>${x.d}</p>${venn(x.t)}${x.w?`<p class="warn">⚠️ ${x.w}</p>`:''}`}<pre>${paint(code)}</pre><button class="cp">انسخ</button> <button class="ok" aria-pressed="${done.includes(x.t)}">حفظته</button>`;
+      el.querySelector('pre').onclick=e=>e.currentTarget.classList.toggle('show');
+      const cp=el.querySelector('.cp');cp.onclick=()=>navigator.clipboard.writeText(code).then(()=>cp.textContent='اتنسخ',()=>cp.textContent='انسخ يدوي');
+      el.querySelector('.ok').onclick=e=>{
+        done=done.includes(x.t)?done.filter(t=>t!==x.t):[...done,x.t];
+        try{localStorage.setItem('sql2',JSON.stringify(done))}catch(_){}
+        e.target.setAttribute('aria-pressed',el.classList.toggle('done'));progress();
+      };
+      $('list').append(el);
+      const l=document.createElement('a');l.href='#'+id;l.textContent=x.t;l.className='s'+i;
+      l.onclick=e=>{e.preventDefault();el.scrollIntoView()};$('toc').append(l);
+    });
+  });
+  if(!$('list').children.length)$('list').textContent='مفيش نتايج. امسح البحث وجرب كلمة تانية.';
+  progress();
+}
+$('q').oninput=render;
+$('quiz').onclick=e=>{quiz=!quiz;e.target.setAttribute('aria-pressed',quiz);render()};
+onhashchange=()=>{render();scrollTo(0,0)};
+render();
+</script>
+</body>
+</html>
